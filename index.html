@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kathi's Hikes</title>
+<style>
+:root{
+  color-scheme: dark;
+  --page:#0d0d0d; --surface:#1a1a19; --surface-2:#212120;
+  --ink:#ffffff; --ink2:#c3c2b7; --muted:#898781;
+  --grid:#2c2c2a; --axis:#383835; --hair:rgba(255,255,255,0.10);
+  --s1:#3987e5;  /* 2026 */
+  --s2:#d95926;  /* 2025 */
+  --s3:#199e70;
+  --font: system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--page);color:var(--ink);font-family:var(--font)}
+body{-webkit-font-smoothing:antialiased}
+a{color:var(--s1)}
+
+/* ---------- shell ---------- */
+header.top{
+  display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;
+  padding:22px 26px 14px;border-bottom:1px solid var(--hair);
+}
+header.top h1{
+  margin:0;font-size:26px;letter-spacing:-0.02em;font-weight:650;
+}
+header.top .sub{color:var(--muted);font-size:13px;line-height:1.5;max-width:62ch}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap;padding:12px 22px 0;border-bottom:1px solid var(--hair);background:var(--page);position:sticky;top:0;z-index:30}
+nav.tabs button{
+  appearance:none;background:transparent;border:0;border-bottom:2px solid transparent;
+  color:var(--muted);font:inherit;font-size:13px;letter-spacing:.02em;
+  padding:9px 14px 10px;cursor:pointer;border-radius:6px 6px 0 0;
+}
+nav.tabs button:hover{color:var(--ink2);background:rgba(255,255,255,.04)}
+nav.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--s1)}
+nav.tabs button .n{color:var(--muted);font-variant-numeric:tabular-nums;margin-right:7px;font-size:11px}
+main{padding:0}
+section.view{display:none;padding:22px 26px 60px}
+section.view.on{display:block}
+h2.vt{margin:6px 0 2px;font-size:17px;font-weight:600;letter-spacing:-.01em}
+p.vd{margin:0 0 20px;color:var(--muted);font-size:13px;max-width:76ch;line-height:1.55}
+
+/* ---------- stat tiles ---------- */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 22px}
+.tile{background:var(--surface);border:1px solid var(--hair);border-radius:10px;padding:13px 14px}
+.tile .k{font-size:11px;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.tile .v{font-size:25px;margin-top:5px;letter-spacing:-.02em}
+.tile .v small{font-size:13px;color:var(--ink2);margin-left:3px;letter-spacing:0}
+.tile .n{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ---------- cards ---------- */
+.card{background:var(--surface);border:1px solid var(--hair);border-radius:12px;padding:16px 18px 12px;margin-bottom:16px}
+.card h3{margin:0 0 2px;font-size:14px;font-weight:600}
+.card .cap{margin:0 0 12px;color:var(--muted);font-size:12px;line-height:1.5}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+
+/* ---------- legend ---------- */
+.legend{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--ink2);margin:2px 0 10px}
+.legend .it{display:flex;align-items:center;gap:7px}
+.swatch{width:11px;height:11px;border-radius:3px;display:inline-block}
+.ramp{height:9px;width:150px;border-radius:5px;display:inline-block}
+
+/* ---------- controls ---------- */
+.ctrls{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:12px;color:var(--ink2)}
+.ctrls button, .seg button{
+  appearance:none;background:var(--surface-2);border:1px solid var(--hair);color:var(--ink2);
+  font:inherit;font-size:12px;padding:6px 12px;border-radius:7px;cursor:pointer
+}
+.ctrls button:hover,.seg button:hover{border-color:rgba(255,255,255,.25);color:var(--ink)}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:7px;overflow:hidden}
+.seg button{border:0;border-radius:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--s1);color:#fff}
+input[type=range]{accent-color:var(--s1);height:18px}
+
+/* ---------- three.js stage ---------- */
+#stage{position:relative;height:min(72vh,700px);min-height:420px;border-radius:12px;overflow:hidden;border:1px solid var(--hair);background:#08090c}
+#stage canvas{display:block;width:100%;height:100%}
+.hud{
+  position:absolute;left:14px;top:14px;background:rgba(13,13,13,.72);backdrop-filter:blur(8px);
+  border:1px solid var(--hair);border-radius:10px;padding:11px 13px;font-size:12px;color:var(--ink2);
+  line-height:1.75;pointer-events:none;font-variant-numeric:tabular-nums;min-width:186px
+}
+.hud b{color:var(--ink);font-weight:600}
+.hud .lab{color:var(--muted);display:inline-block;width:74px}
+.hud .badge{display:inline-block;font-size:10px;letter-spacing:.05em;text-transform:uppercase;
+  padding:2px 7px;border-radius:20px;margin-bottom:6px}
+.stage-legend{
+  position:absolute;right:14px;bottom:14px;background:rgba(13,13,13,.72);backdrop-filter:blur(8px);
+  border:1px solid var(--hair);border-radius:10px;padding:9px 12px;font-size:11px;color:var(--ink2)
+}
+.playbar{display:flex;gap:12px;align-items:center;margin-top:12px;flex-wrap:wrap}
+.playbar input[type=range]{flex:1;min-width:200px}
+.loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
+
+/* ---------- svg chart bits ---------- */
+svg{display:block;width:100%;overflow:visible}
+.gridline{stroke:var(--grid);stroke-width:1}
+.axisline{stroke:var(--axis);stroke-width:1}
+.tick{fill:var(--muted);font-size:10.5px;font-variant-numeric:tabular-nums}
+.axlabel{fill:var(--muted);font-size:11px}
+.dlabel{fill:var(--ink);font-size:11.5px;font-weight:600}
+.crosshair{stroke:var(--ink2);stroke-width:1;stroke-dasharray:3 3;opacity:.55}
+.tooltip{
+  position:fixed;z-index:99;pointer-events:none;opacity:0;transition:opacity .09s;
+  background:rgba(13,13,13,.94);border:1px solid var(--hair);border-radius:9px;padding:8px 11px;
+  font-size:12px;color:var(--ink2);line-height:1.6;box-shadow:0 8px 26px rgba(0,0,0,.5);
+  font-variant-numeric:tabular-nums;max-width:250px
+}
+.tooltip b{color:var(--ink)}
+.tooltip .row{display:flex;justify-content:space-between;gap:14px}
+
+/* ---------- table ---------- */
+details.tbl{margin-top:8px;border-top:1px solid var(--hair);padding-top:8px}
+details.tbl summary{cursor:pointer;color:var(--muted);font-size:12px;list-style:none}
+details.tbl summary::-webkit-details-marker{display:none}
+details.tbl summary:before{content:"▸ ";}
+details.tbl[open] summary:before{content:"▾ ";}
+details.tbl .wrap{max-height:290px;overflow:auto;margin-top:9px}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:5px 9px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--surface);text-align:right}
+td:first-child,th:first-child{text-align:left}
+footer{padding:20px 26px 40px;color:var(--muted);font-size:11.5px;border-top:1px solid var(--hair);line-height:1.7}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>Kathi's Hikes</h1>
+  <div class="sub">Two Augusts on the Great Divide Trail, reconstructed from an inReach Mini 2 that pinged a satellite every ten minutes and otherwise kept its opinions to itself.</div>
+</header>
+
+<nav class="tabs" role="tablist" id="tabs"></nav>
+
+<main>
+  <!-- 1 ................................................. -->
+  <section class="view on" id="v-flight" role="tabpanel">
+    <h2 class="vt">Flythrough</h2>
+    <p class="vd">Every satellite ping placed in 3D — longitude east, latitude north, elevation up (exaggerated, because the Rockies are less dramatic at true scale than they feel at 6 a.m.). Drag to orbit, scroll to zoom, or let the camera chase her northward.</p>
+    <div id="stage">
+      <div class="loading" id="loading">building terrain…</div>
+      <div class="hud" id="hud"></div>
+      <div class="stage-legend">
+        elevation<br><span class="ramp" id="rampFlight"></span><br>
+        <span style="float:left">1 218 m</span><span style="float:right">2 519 m</span>
+      </div>
+    </div>
+    <div class="playbar">
+      <button id="btnPlay">Pause</button>
+      <div class="seg" id="camMode">
+        <button data-m="chase" aria-pressed="false">Chase</button>
+        <button data-m="orbit" aria-pressed="true">Orbit</button>
+      </div>
+      <input type="range" id="scrub" min="0" max="1000" value="0">
+      <label style="font-size:12px;color:var(--muted)">speed
+        <input type="range" id="spd" min="1" max="40" value="12" style="width:88px;vertical-align:middle">
+      </label>
+      <label style="font-size:12px;color:var(--muted)">relief ×
+        <input type="range" id="exag" min="1" max="14" value="8" style="width:88px;vertical-align:middle">
+      </label>
+    </div>
+  </section>
+
+  <!-- 2 ................................................. -->
+  <section class="view" id="v-profile" role="tabpanel">
+    <h2 class="vt">Elevation profile</h2>
+    <p class="vd">Height above sea level against distance walked. Two panels, one scale — the 2026 line simply runs further. Hover for the ping under your cursor.</p>
+    <div id="profileCards"></div>
+  </section>
+
+  <!-- 3 ................................................. -->
+  <section class="view" id="v-rhythm" role="tabpanel">
+    <h2 class="vt">Daily rhythm</h2>
+    <p class="vd">Kilometres logged per day of trip, from the device's own 85 recorded tracks, plus a calendar of the two Augusts. Empty squares are rest days, weather days, or days the sky was too thick to phone home.</p>
+    <div class="card">
+      <h3>Distance per day of trip</h3>
+      <p class="cap">Day 1 is the first ping in the mountains. Bars are the device's own track distances, summed by local date.</p>
+      <div class="legend" id="legRhythm"></div>
+      <div id="barsDaily"></div>
+      <details class="tbl"><summary>Data table</summary><div class="wrap" id="tblDaily"></div></details>
+    </div>
+    <div class="grid2">
+      <div class="card">
+        <h3>August 2025</h3>
+        <p class="cap">Brighter = further. One hue, stepped by distance.</p>
+        <div id="cal2025"></div>
+      </div>
+      <div class="card">
+        <h3>August 2026</h3>
+        <p class="cap">Same scale as the panel on the left.</p>
+        <div id="cal2026"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 ................................................. -->
+  <section class="view" id="v-compass" role="tabpanel">
+    <h2 class="vt">Compass &amp; clock</h2>
+    <p class="vd">Where she was pointed, and when she was moving. A thru-hike is mostly a very long argument with one compass bearing.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Heading rose</h3>
+        <p class="cap">Moving pings only, binned into 16 compass points. Radius = number of pings.</p>
+        <div id="rose"></div>
+      </div>
+      <div class="card">
+        <h3>Hour of day</h3>
+        <p class="cap">Local mountain time (UTC−6). Radius = number of pings recorded in that hour.</p>
+        <div id="clock"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Speed distribution</h3>
+      <p class="cap">Reported ground speed at each ping, km/h. The tall bar at zero is camp, lunch, and standing still looking at a map.</p>
+      <div id="spdHist"></div>
+    </div>
+  </section>
+
+  <!-- 5 ................................................. -->
+  <section class="view" id="v-summers" role="tabpanel">
+    <h2 class="vt">Two summers</h2>
+    <p class="vd">2025 started at the Montana border and got as far as Kananaskis. 2026 picked up near Lake Louise and pushed to the Jasper end. Same trail, different chapter.</p>
+    <div class="tiles" id="tilesSummers"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>The route, drawn</h3>
+        <p class="cap">Equirectangular, north up. Press replay to redraw both tracks in time.</p>
+        <div class="legend" id="legMap"></div>
+        <div id="miniMap"></div>
+        <div class="ctrls" style="margin-top:8px"><button id="btnReplay">Replay</button></div>
+      </div>
+      <div class="card">
+        <h3>Northward progress</h3>
+        <p class="cap">Latitude against day of trip. Flat stretches are rest days; the steep bits are the days that hurt.</p>
+        <div class="legend" id="legLat"></div>
+        <div id="latChart"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>All pings</h3>
+      <p class="cap">All 247 fixes recorded in the mountains, exactly as the device reported them. Six further pings were logged at home in Germany and are left out of every chart here.</p>
+      <details class="tbl" open><summary>Data table</summary><div class="wrap" id="tblAll"></div></details>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Source: Garmin MapShare feed for Katharina Fischer (inReach Mini 2), 15 Jul 2025 – 17 Aug 2026 · 253 satellite fixes, 85 device tracks.
+  Distances marked "device" are the unit's own track totals; "straight-line" figures are computed here between consecutive fixes and therefore
+  undercount every switchback the satellite missed. Elevation is barometric-GPS, so treat the last decimal as folklore.
+</footer>
+
+<div class="tooltip" id="tip"></div>
+
+<!-- three.js r128 (MIT), served from jsDelivr -->
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script src="./data.js"></script>
+<script src="./app.js"></script>
+
+</body>
+</html>
